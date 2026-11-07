@@ -1,0 +1,1 @@
+DROP INDEX IF EXISTS public.idx_part_crossref_oem_trgm;

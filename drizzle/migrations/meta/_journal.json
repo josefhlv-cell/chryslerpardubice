@@ -15,6 +15,27 @@
       "when": 1792932018604,
       "tag": "0001_jm_parts_snapshots",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1794073960354,
+      "tag": "0002_database_performance_pipeline_summary",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1794074009291,
+      "tag": "0003_remove_unhelpful_crossref_index",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1794074110835,
+      "tag": "0004_remove_duplicate_database_indexes",
+      "breakpoints": true
     }
   ]
 }

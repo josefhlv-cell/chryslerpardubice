@@ -1,5 +1,10 @@
 # Practical audit repairs
 
+## Database performance and running costs
+- [x] Measure scoped credits, database load, indexes and scheduled work.
+- [x] Apply and verify targeted optimizations without deleting data or changing freshness.
+- [x] Report before/after query measurements and cost reductions requiring user approval; details in docs/DATABASE_OPTIMIZATION.md.
+
 - [x] Reliable checkout, delivery/contact persistence, partial success and EPC submissions.
 - [x] Confirmed repair decisions and cancellation without overwriting service notes.
 - [x] Service booking details/history/year and consistent back navigation.
