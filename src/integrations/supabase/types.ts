@@ -5400,6 +5400,7 @@ export type Database = {
       }
     }
     Functions: {
+      admin_pipeline_summary: { Args: never; Returns: Json }
       bulk_attach_part_to_vehicles: {
         Args: {
           _brand: string

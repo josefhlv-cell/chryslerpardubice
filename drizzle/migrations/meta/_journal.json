@@ -15,6 +15,13 @@
       "when": 1792932018604,
       "tag": "0001_jm_parts_snapshots",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1794073960354,
+      "tag": "0002_database_performance_pipeline_summary",
+      "breakpoints": true
     }
   ]
 }
