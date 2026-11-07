@@ -1,10 +1,20 @@
-import { act, cleanup, render } from "@testing-library/react";
+import { act } from "react";
+import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import AdminAutoPipeline from "@/components/admin/AdminAutoPipeline";
 
 const mocks = vi.hoisted(() => ({ rpc: vi.fn(), toast: vi.fn() }));
 vi.mock("@/integrations/supabase/client", () => ({ supabase: { rpc: mocks.rpc } }));
 vi.mock("@/hooks/use-toast", () => ({ toast: mocks.toast }));
+
+let root: Root | undefined;
+let container: HTMLDivElement | undefined;
+function render(element: React.ReactNode) {
+  container = document.createElement("div");
+  document.body.appendChild(container);
+  root = createRoot(container);
+  act(() => root?.render(element));
+}
 
 describe("pipeline database request budget", () => {
   beforeEach(() => {
@@ -14,7 +24,7 @@ describe("pipeline database request budget", () => {
     mocks.rpc.mockResolvedValue({ data: { jobs: [], recent: [] }, error: null });
     Object.defineProperty(document, "visibilityState", { configurable: true, value: "visible" });
   });
-  afterEach(() => { cleanup(); vi.useRealTimers(); });
+  afterEach(() => { act(() => root?.unmount()); container?.remove(); root = undefined; vi.useRealTimers(); });
 
   it("replaces 22 reads with one summary request per refresh", async () => {
     render(<AdminAutoPipeline />);
