@@ -7,7 +7,7 @@
  *   - last processed timestamp + last error
  * Plus manual triggers: run worker once, retry failed, clear stuck "processing".
  */
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -47,92 +47,53 @@ export default function AdminAutoPipeline() {
   const [running, setRunning] = useState(false);
   const [retrying, setRetrying] = useState(false);
   const [unstucking, setUnstucking] = useState(false);
+  const loadInFlight = useRef(false);
 
-  const load = async () => {
+  const load = useCallback(async () => {
+    if (loadInFlight.current) return;
+    loadInFlight.current = true;
     setLoading(true);
     try {
-      // Per-status counts (one query per job × status, parallel)
-      const cells = await Promise.all(
-        JOB_TYPES.flatMap((jt) =>
-          (["pending", "processing", "done", "failed"] as const).map(async (st) => {
-            const { count } = await supabase
-              .from("auto_pipeline_queue")
-              .select("id", { count: "exact", head: true })
-              .eq("job_type", jt)
-              .eq("status", st);
-            return { jt, st, count: count ?? 0 };
-          })
-        )
-      );
+      // One owner-checked summary, one grouped scan, bounded recent activity.
+      const { data, error } = await supabase.rpc("admin_pipeline_summary");
+      if (error) throw error;
+      if (!data || typeof data !== "object" || Array.isArray(data)) throw new Error("Přehled úloh se nepodařilo načíst.");
+      const summary = data as unknown as {
+        jobs: Array<{ job_type: string; pending: number; processing: number; done: number; failed: number; total: number; per_hour: number; last_processed: string | null; last_error: string | null }>;
+        recent: any[];
+      };
+      if (!Array.isArray(summary.jobs) || !Array.isArray(summary.recent)) throw new Error("Přehled úloh se nepodařilo načíst.");
       const c: Counts = {};
-      for (const jt of JOB_TYPES) c[jt] = { pending: 0, processing: 0, done: 0, failed: 0, total: 0 };
-      for (const { jt, st, count } of cells) {
-        c[jt][st] = count;
-        c[jt].total += count;
-      }
-      setCounts(c);
-
-      // Throughput last hour (done in last 60 min)
-      const since = new Date(Date.now() - 60 * 60 * 1000).toISOString();
       const ph: Record<string, number> = {};
-      await Promise.all(
-        JOB_TYPES.map(async (jt) => {
-          const { count } = await supabase
-            .from("auto_pipeline_queue")
-            .select("id", { count: "exact", head: true })
-            .eq("job_type", jt)
-            .eq("status", "done")
-            .gte("processed_at", since);
-          ph[jt] = count ?? 0;
-        })
-      );
-      setPerHour(ph);
-
-      // Last processed timestamp per type
       const lp: Record<string, string | null> = {};
       const le: Record<string, string | null> = {};
-      await Promise.all(
-        JOB_TYPES.map(async (jt) => {
-          const { data: rows } = await supabase
-            .from("auto_pipeline_queue")
-            .select("processed_at, status, error_message")
-            .eq("job_type", jt)
-            .not("processed_at", "is", null)
-            .order("processed_at", { ascending: false })
-            .limit(1);
-          lp[jt] = rows?.[0]?.processed_at ?? null;
-          const { data: errRows } = await supabase
-            .from("auto_pipeline_queue")
-            .select("error_message")
-            .eq("job_type", jt)
-            .eq("status", "failed")
-            .not("error_message", "is", null)
-            .order("processed_at", { ascending: false })
-            .limit(1);
-          le[jt] = errRows?.[0]?.error_message ?? null;
-        })
-      );
+      for (const jt of JOB_TYPES) {
+        const row = summary.jobs.find((job) => job.job_type === jt);
+        c[jt] = row ? { pending: row.pending, processing: row.processing, done: row.done, failed: row.failed, total: row.total } : { pending: 0, processing: 0, done: 0, failed: 0, total: 0 };
+        ph[jt] = row?.per_hour ?? 0;
+        lp[jt] = row?.last_processed ?? null;
+        le[jt] = row?.last_error ?? null;
+      }
+      setCounts(c);
+      setPerHour(ph);
       setLastProcessed(lp);
       setLastError(le);
-
-      // Recent activity
-      const { data: r } = await supabase
-        .from("auto_pipeline_queue")
-        .select("id, job_type, oem_number, status, processed_at, error_message")
-        .neq("status", "pending")
-        .order("processed_at", { ascending: false, nullsFirst: false })
-        .limit(25);
-      setRecent(r || []);
+      setRecent(summary.recent);
+    } catch (error) {
+      toast({ title: "Chyba načítání přehledu", description: error instanceof Error ? error.message : "Zkuste načtení zopakovat.", variant: "destructive" });
     } finally {
+      loadInFlight.current = false;
       setLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
     load();
-    const t = setInterval(load, 30_000);
-    return () => clearInterval(t);
-  }, []);
+    const refreshVisible = () => { if (document.visibilityState === "visible") void load(); };
+    const t = setInterval(refreshVisible, 30_000);
+    document.addEventListener("visibilitychange", refreshVisible);
+    return () => { clearInterval(t); document.removeEventListener("visibilitychange", refreshVisible); };
+  }, [load]);
 
   const runNow = async () => {
     setRunning(true);
@@ -266,7 +227,7 @@ export default function AdminAutoPipeline() {
                     <span>ETA: {fmtEta(etaSec)}</span>
                   </div>
                   <div className="text-[10px] text-muted-foreground border-t border-border/40 pt-1.5">
-                    Poslední: {lastProcessed[jt] ? new Date(lastProcessed[jt]!).toLocaleString("cs") : "—"}
+                    Poslední: {lastProcessed[jt] ? new Date(lastProcessed[jt] ?? "").toLocaleString("cs") : "—"}
                   </div>
                   {lastError[jt] && (
                     <div className="text-[10px] text-destructive flex items-start gap-1">
