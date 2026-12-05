@@ -4,7 +4,13 @@
 // directly from the listing (it has everything we need), and upsert into
 // `vehicles` keyed by VIN. We deactivate any existing vehicle whose VIN is no
 // longer on the site instead of deleting — admin can review.
-import { createClient } from "npm:@supabase/supabase-js@2";
+import { createClient as createSupabaseClient } from "npm:@supabase/supabase-js@2";
+
+// No generated Database types in this function. Return an untyped client so
+// table rows are not inferred as `never` under current supabase-js generics.
+function createClient(url: string, key: string, options?: Record<string, unknown>): any {
+  return createSupabaseClient(url, key, options as any);
+}
 
 const STATUS_TYPE = "vehicle_sync_status";
 const STATUS_TTL_SECONDS = 60 * 60;
@@ -234,7 +240,7 @@ async function runVehicleSync(
       url: LISTING_URL, formats: ["markdown"], onlyMainContent: true,
       timeout: 90000, waitFor: 5000,
     });
-    const markdown: string = scrape?.data?.markdown || scrape?.markdown || "";
+    const markdown: string = (scrape?.data as { markdown?: string } | undefined)?.markdown || (scrape as { markdown?: string }).markdown || "";
     if (!markdown || markdown.length < 200) {
       throw new Error("Stránka /vozidla nevrátila dostatek obsahu.");
     }
@@ -485,10 +491,11 @@ function parseBrandModel(title: string): { brand: string; model: string } {
 
 // ---------- Firecrawl helper ----------
 async function firecrawlRequest(apiKey: string, body: Record<string, unknown>) {
-  const response = await fetch("https://api.firecrawl.dev/v1/scrape", {
+  const response = await fetch("https://api.firecrawl.dev/v2/scrape", {
     method: "POST",
     headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
-    body: JSON.stringify(body),
+    // v1 scraped fresh (maxAge 0) on the basic proxy. v2 caches for 2 days and defaults proxy to auto.
+    body: JSON.stringify({ maxAge: 0, proxy: "basic", ...body }),
   });
   const rawText = await response.text();
   let data: Record<string, unknown> = {};

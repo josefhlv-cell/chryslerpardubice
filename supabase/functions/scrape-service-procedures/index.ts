@@ -137,7 +137,7 @@ Deno.serve(async (req) => {
           console.log(`[${mode}] Scraping: ${url}`);
 
           try {
-            const scrapeResp = await fetch('https://api.firecrawl.dev/v1/scrape', {
+            const scrapeResp = await fetch('https://api.firecrawl.dev/v2/scrape', {
               method: 'POST',
               headers: {
                 'Authorization': `Bearer ${apiKey}`,
@@ -148,6 +148,9 @@ Deno.serve(async (req) => {
                 formats: ['markdown'],
                 onlyMainContent: true,
                 waitFor: 3000,
+                // v1 scraped fresh on the basic proxy. v2 caches for 2 days and defaults proxy to auto.
+                maxAge: 0,
+                proxy: 'basic',
               }),
             });
 

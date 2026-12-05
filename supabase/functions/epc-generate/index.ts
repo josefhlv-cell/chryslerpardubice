@@ -72,10 +72,18 @@ Deno.serve(async (req) => {
         const brandSlug = brand.toLowerCase();
         const modelSlug = model.toLowerCase().replace(/[&]/g, '').replace(/\s+/g, '-');
         const url = `https://${brandSlug}.7zap.com/en/global/${modelSlug}-parts-catalog/`;
-        const scrapeResp = await fetch('https://api.firecrawl.dev/v1/scrape', {
+        const scrapeResp = await fetch('https://api.firecrawl.dev/v2/scrape', {
           method: 'POST',
           headers: { 'Authorization': `Bearer ${FIRECRAWL_KEY}`, 'Content-Type': 'application/json' },
-          body: JSON.stringify({ url, formats: ['markdown'], onlyMainContent: true, waitFor: 5000 }),
+          body: JSON.stringify({
+            url,
+            formats: ['markdown'],
+            onlyMainContent: true,
+            waitFor: 5000,
+            // v1 scraped fresh on the basic proxy. v2 caches for 2 days and defaults proxy to auto.
+            maxAge: 0,
+            proxy: 'basic',
+          }),
         });
         if (scrapeResp.ok) {
           const d = await scrapeResp.json();

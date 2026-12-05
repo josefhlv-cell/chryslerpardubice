@@ -161,18 +161,23 @@ Deno.serve(async (req) => {
       if (!brandSlug) return jsonResponse({ success: false, error: 'Brand required' }, 400);
       const region = REGIONS[brand] || 'global';
 
-      const mapResp = await fetch('https://api.firecrawl.dev/v1/map', {
+      const mapResp = await fetch('https://api.firecrawl.dev/v2/map', {
         method: 'POST',
         headers: { 'Authorization': `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
         body: JSON.stringify({
           url: `https://${brandSlug}.7zap.com/en/${region}/`,
           search: model || '',
           limit: 200,
+          // v1 map ignored the sitemap unless ignoreSitemap was set false.
+          sitemap: 'skip',
+          // v2 omits query-string URLs unless this is false.
+          ignoreQueryParameters: false,
         }),
       });
 
       const mapData = await mapResp.json();
-      return jsonResponse({ success: mapResp.ok, links: mapData.links || [], total: mapData.links?.length || 0 });
+      const links = firecrawlLinks(mapData.links);
+      return jsonResponse({ success: mapResp.ok, links, total: links.length });
     }
 
     // Action: scrape-all-chrysler — scrape all Chrysler models, save categories+subcategories
@@ -183,7 +188,7 @@ Deno.serve(async (req) => {
         console.log(`Scraping Chrysler ${m.model}...`);
         try {
           const catalogUrl = buildCatalogUrl('Chrysler', m.model);
-          const scrapeResp = await fetch('https://api.firecrawl.dev/v1/scrape', {
+          const scrapeResp = await fetch('https://api.firecrawl.dev/v2/scrape', {
             method: 'POST',
             headers: { 'Authorization': `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
             body: JSON.stringify({
@@ -191,6 +196,9 @@ Deno.serve(async (req) => {
               formats: ['markdown'],
               onlyMainContent: true,
               waitFor: 5000,
+              // v1 scraped fresh on the basic proxy. v2 caches for 2 days and defaults proxy to auto.
+              maxAge: 0,
+              proxy: 'basic',
             }),
           });
 
@@ -236,7 +244,7 @@ Deno.serve(async (req) => {
       const catalogUrl = buildCatalogUrl(brand, model);
       console.log('Scraping 7zap URL:', catalogUrl);
 
-      const scrapeResp = await fetch('https://api.firecrawl.dev/v1/scrape', {
+      const scrapeResp = await fetch('https://api.firecrawl.dev/v2/scrape', {
         method: 'POST',
         headers: { 'Authorization': `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -244,6 +252,8 @@ Deno.serve(async (req) => {
           formats: ['markdown', 'links'],
           onlyMainContent: true,
           waitFor: 5000,
+          maxAge: 0,
+          proxy: 'basic',
         }),
       });
 
@@ -253,7 +263,7 @@ Deno.serve(async (req) => {
 
       const data = await scrapeResp.json();
       const md = data.data?.markdown || data.markdown || '';
-      const links = data.data?.links || data.links || [];
+      const links = firecrawlLinks(data.data?.links || data.links);
 
       // Parse parts data from markdown
       const parts = parsePartsFromMarkdown(md);
@@ -389,13 +399,15 @@ CRITICAL: Use REAL Mopar OEM part numbers (format like 68191349AC, 5038674AA, 04
       const { url } = body;
       if (!url) return jsonResponse({ success: false, error: 'url required' }, 400);
 
-      const scrapeResp = await fetch('https://api.firecrawl.dev/v1/scrape', {
+      const scrapeResp = await fetch('https://api.firecrawl.dev/v2/scrape', {
         method: 'POST',
         headers: { 'Authorization': `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
         body: JSON.stringify({
           url,
           formats: ['markdown', 'html', 'links'],
           waitFor: 5000,
+          maxAge: 0,
+          proxy: 'basic',
         }),
       });
 
@@ -430,6 +442,22 @@ CRITICAL: Use REAL Mopar OEM part numbers (format like 68191349AC, 5038674AA, 04
     return jsonResponse({ success: false, error: error instanceof Error ? error.message : 'Unknown error' }, 500);
   }
 });
+
+// v2 /map returns { url, title, description } objects. v2 /scrape links are still strings.
+// Callers of the map action receive the same string URL list as before.
+function firecrawlLinks(raw: unknown): string[] {
+  if (!Array.isArray(raw)) return [];
+  const links: string[] = [];
+  for (const item of raw) {
+    if (typeof item === 'string') {
+      if (item) links.push(item);
+    } else if (item && typeof item === 'object' && typeof (item as { url?: unknown }).url === 'string') {
+      const url = (item as { url: string }).url;
+      if (url) links.push(url);
+    }
+  }
+  return links;
+}
 
 function extractCategoriesFromMarkdown(md: string): Array<{ en: string; cs: string }> {
   const found: Array<{ en: string; cs: string }> = [];
