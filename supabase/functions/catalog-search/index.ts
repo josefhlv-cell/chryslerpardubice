@@ -540,7 +540,7 @@ async function searchSAG(
 
     const searchUrl = `https://connect-int.sag.services/sag-cz/article/result?type=ARTICLES&keywords=${encodeURIComponent(oemCode)}`;
 
-    const fcResp = await fetch('https://api.firecrawl.dev/v1/scrape', {
+    const fcResp = await fetch('https://api.firecrawl.dev/v2/scrape', {
       method: 'POST',
       headers: {
         'Authorization': `Bearer ${firecrawlKey}`,
@@ -552,6 +552,9 @@ async function searchSAG(
         waitFor: 8000,
         onlyMainContent: false,
         timeout: 60000,
+        // v1 scraped fresh on the basic proxy. v2 caches for 2 days and defaults proxy to auto.
+        maxAge: 0,
+        proxy: 'basic',
         actions: [
           { type: 'wait', milliseconds: 4000 },
           {
@@ -744,7 +747,7 @@ async function searchAutoKelly(
     // AutoKelly shows results without login for basic search — use direct scrape
     const searchResultUrl = `https://www.autokelly.cz/Search/ResultList?searchTerm=${encodeURIComponent(oemCode)}`;
 
-    const fcResp = await fetch('https://api.firecrawl.dev/v1/scrape', {
+    const fcResp = await fetch('https://api.firecrawl.dev/v2/scrape', {
       method: 'POST',
       headers: {
         'Authorization': `Bearer ${firecrawlKey}`,
@@ -756,6 +759,9 @@ async function searchAutoKelly(
         waitFor: 8000,
         onlyMainContent: false,
         timeout: 60000,
+        // v1 scraped fresh on the basic proxy. v2 caches for 2 days and defaults proxy to auto.
+        maxAge: 0,
+        proxy: 'basic',
         actions: [
           { type: 'wait', milliseconds: 5000 },
           // Accept cookies if banner appears

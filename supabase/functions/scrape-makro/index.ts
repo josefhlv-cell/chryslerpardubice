@@ -30,7 +30,7 @@ interface Product {
 
 async function firecrawlScrape(apiKey: string, url: string): Promise<{ html: string; markdown: string } | null> {
   try {
-    const resp = await fetch('https://api.firecrawl.dev/v1/scrape', {
+    const resp = await fetch('https://api.firecrawl.dev/v2/scrape', {
       method: 'POST',
       headers: {
         'Authorization': `Bearer ${apiKey}`,
@@ -40,6 +40,9 @@ async function firecrawlScrape(apiKey: string, url: string): Promise<{ html: str
         url,
         formats: ['html', 'markdown'],
         waitFor: 3000,
+        // v1 scraped fresh on the basic proxy. v2 caches for 2 days and defaults proxy to auto.
+        maxAge: 0,
+        proxy: 'basic',
       }),
     });
     

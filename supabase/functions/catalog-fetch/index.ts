@@ -40,7 +40,7 @@ Deno.serve(async (req) => {
     console.log('Step 1: Scraping catalog login page...');
 
     // First, scrape the page - Firecrawl handles Cloudflare
-    const scrapeResp = await fetch('https://api.firecrawl.dev/v1/scrape', {
+    const scrapeResp = await fetch('https://api.firecrawl.dev/v2/scrape', {
       method: 'POST',
       headers: {
         'Authorization': `Bearer ${apiKey}`,
@@ -50,6 +50,9 @@ Deno.serve(async (req) => {
         url: catalogUrl,
         formats: ['html', 'markdown'],
         waitFor: 3000,
+        // v1 scraped fresh on the basic proxy. v2 caches for 2 days and defaults proxy to auto.
+        maxAge: 0,
+        proxy: 'basic',
       }),
     });
 
@@ -79,7 +82,7 @@ Deno.serve(async (req) => {
     if (isLoginPage) {
       console.log('Step 2: Attempting to submit password via Firecrawl actions...');
       
-      const actionResp = await fetch('https://api.firecrawl.dev/v1/scrape', {
+      const actionResp = await fetch('https://api.firecrawl.dev/v2/scrape', {
         method: 'POST',
         headers: {
           'Authorization': `Bearer ${apiKey}`,
@@ -89,6 +92,8 @@ Deno.serve(async (req) => {
           url: catalogUrl,
           formats: ['html', 'markdown'],
           waitFor: 5000,
+          maxAge: 0,
+          proxy: 'basic',
           actions: [
             { type: 'wait', milliseconds: 2000 },
             { 

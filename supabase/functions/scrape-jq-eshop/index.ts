@@ -39,7 +39,7 @@ const admin = createClient(SUPABASE_URL, SERVICE_ROLE, {
 async function firecrawlFetch(targetUrl: string, cookie: string): Promise<{ status: number; html: string } | null> {
   if (!FIRECRAWL_KEY) return null;
   try {
-    const r = await fetch("https://api.firecrawl.dev/v1/scrape", {
+    const r = await fetch("https://api.firecrawl.dev/v2/scrape", {
       method: "POST",
       headers: { Authorization: `Bearer ${FIRECRAWL_KEY}`, "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -47,6 +47,9 @@ async function firecrawlFetch(targetUrl: string, cookie: string): Promise<{ stat
         formats: ["html"],
         headers: cookie ? { Cookie: cookie } : undefined,
         waitFor: 1000,
+        // v1 scraped fresh on the basic proxy. v2 caches for 2 days and defaults proxy to auto.
+        maxAge: 0,
+        proxy: "basic",
       }),
     });
     if (!r.ok) return null;
