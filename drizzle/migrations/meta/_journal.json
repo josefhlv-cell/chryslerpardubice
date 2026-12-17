@@ -36,6 +36,13 @@
       "when": 1794074110835,
       "tag": "0004_remove_duplicate_database_indexes",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797526911874,
+      "tag": "0005_allow_admin_company_profile_updates",
+      "breakpoints": true
     }
   ]
 }
