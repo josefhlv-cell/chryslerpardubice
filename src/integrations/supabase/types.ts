@@ -1740,6 +1740,22 @@ export type Database = {
         }
         Relationships: []
       }
+      internal_call_secret: {
+        Row: {
+          id: boolean
+          secret: string
+        }
+        ComputedFields: never
+        Insert: {
+          id?: boolean
+          secret?: string
+        }
+        Update: {
+          id?: boolean
+          secret?: string
+        }
+        Relationships: []
+      }
       jm_category_tree_v2: {
         Row: {
           brand: string
@@ -5601,6 +5617,7 @@ export type Database = {
         }
         Returns: boolean
       }
+      internal_call_headers: { Args: Record<PropertyKey, never>; Returns: Json }
       manage_price_sync_cron: { Args: { p_action: string }; Returns: boolean }
       normalize_oem: { Args: { _oem: string }; Returns: string }
       notify_admins_event: {
@@ -5618,6 +5635,7 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: number
       }
+      verify_internal_secret: { Args: { _secret: string }; Returns: boolean }
     }
     Enums: {
       app_role: "admin" | "customer"

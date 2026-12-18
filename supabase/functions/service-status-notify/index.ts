@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { requireCaller } from "../_shared/caller.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -27,13 +28,38 @@ serve(async (req) => {
     const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
     const supabase = createClient(supabaseUrl, serviceRoleKey);
 
-    const { order_id, new_status, user_id } = await req.json();
+    const caller = await requireCaller(req, corsHeaders, "signed-in");
+    if (caller instanceof Response) return caller;
 
-    if (!order_id || !new_status || !user_id) {
+    const { order_id, new_status } = await req.json();
+
+    if (!order_id || !new_status) {
       return new Response(JSON.stringify({ error: "Missing parameters" }), {
         status: 400,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
+    }
+
+    // The recipient is always the owner of the service order, never a value sent by the caller.
+    const { data: order } = await supabase
+      .from("service_orders").select("user_id").eq("id", order_id).maybeSingle();
+    if (!order?.user_id) {
+      return new Response(JSON.stringify({ error: "Order not found" }), {
+        status: 404,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+    const user_id = order.user_id;
+
+    if (caller.kind === "user" && !caller.isAdmin && caller.userId !== user_id) {
+      const { data: employee } = await supabase
+        .from("employees").select("id").eq("user_id", caller.userId).maybeSingle();
+      if (!employee) {
+        return new Response(JSON.stringify({ error: "Forbidden" }), {
+          status: 403,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
     }
 
     const statusLabel = STATUS_LABELS[new_status] || new_status;

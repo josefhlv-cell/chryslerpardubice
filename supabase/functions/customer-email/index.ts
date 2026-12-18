@@ -1,6 +1,7 @@
 // Odešle zákazníkovi zprávu nebo souhrn faktury přes Resend.
 // POST body: { user_id, subject, body, order_id?, kind: 'message' | 'invoice' }
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { requireCaller } from "../_shared/caller.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -11,6 +12,8 @@ const corsHeaders = {
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
   try {
+    const caller = await requireCaller(req, corsHeaders, "admin");
+    if (caller instanceof Response) return caller;
     const { user_id, subject, body, order_id, kind = "message" } = await req.json();
     if (!user_id || !subject || !body) {
       return new Response(JSON.stringify({ error: "user_id, subject and body are required" }), {

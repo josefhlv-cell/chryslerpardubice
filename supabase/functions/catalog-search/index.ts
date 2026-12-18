@@ -540,7 +540,7 @@ async function searchSAG(
 
     const searchUrl = `https://connect-int.sag.services/sag-cz/article/result?type=ARTICLES&keywords=${encodeURIComponent(oemCode)}`;
 
-    const fcResp = await fetch('https://api.firecrawl.dev/v1/scrape', {
+    const fcResp = await fetch('https://api.firecrawl.dev/v2/scrape', {
       method: 'POST',
       headers: {
         'Authorization': `Bearer ${firecrawlKey}`,
@@ -744,7 +744,7 @@ async function searchAutoKelly(
     // AutoKelly shows results without login for basic search — use direct scrape
     const searchResultUrl = `https://www.autokelly.cz/Search/ResultList?searchTerm=${encodeURIComponent(oemCode)}`;
 
-    const fcResp = await fetch('https://api.firecrawl.dev/v1/scrape', {
+    const fcResp = await fetch('https://api.firecrawl.dev/v2/scrape', {
       method: 'POST',
       headers: {
         'Authorization': `Bearer ${firecrawlKey}`,

@@ -233,6 +233,7 @@ async function runVehicleSync(
     const scrape = await firecrawlRequest(firecrawlApiKey, {
       url: LISTING_URL, formats: ["markdown"], onlyMainContent: true,
       timeout: 90000, waitFor: 5000,
+      maxAge: 0, // always the live listing, never a cached copy
     });
     const markdown: string = scrape?.data?.markdown || scrape?.markdown || "";
     if (!markdown || markdown.length < 200) {
@@ -485,7 +486,7 @@ function parseBrandModel(title: string): { brand: string; model: string } {
 
 // ---------- Firecrawl helper ----------
 async function firecrawlRequest(apiKey: string, body: Record<string, unknown>) {
-  const response = await fetch("https://api.firecrawl.dev/v1/scrape", {
+  const response = await fetch("https://api.firecrawl.dev/v2/scrape", {
     method: "POST",
     headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
     body: JSON.stringify(body),

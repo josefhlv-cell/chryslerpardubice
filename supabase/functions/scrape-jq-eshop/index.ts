@@ -39,7 +39,7 @@ const admin = createClient(SUPABASE_URL, SERVICE_ROLE, {
 async function firecrawlFetch(targetUrl: string, cookie: string): Promise<{ status: number; html: string } | null> {
   if (!FIRECRAWL_KEY) return null;
   try {
-    const r = await fetch("https://api.firecrawl.dev/v1/scrape", {
+    const r = await fetch("https://api.firecrawl.dev/v2/scrape", {
       method: "POST",
       headers: { Authorization: `Bearer ${FIRECRAWL_KEY}`, "Content-Type": "application/json" },
       body: JSON.stringify({

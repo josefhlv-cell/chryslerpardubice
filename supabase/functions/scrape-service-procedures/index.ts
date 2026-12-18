@@ -137,7 +137,7 @@ Deno.serve(async (req) => {
           console.log(`[${mode}] Scraping: ${url}`);
 
           try {
-            const scrapeResp = await fetch('https://api.firecrawl.dev/v1/scrape', {
+            const scrapeResp = await fetch('https://api.firecrawl.dev/v2/scrape', {
               method: 'POST',
               headers: {
                 'Authorization': `Bearer ${apiKey}`,

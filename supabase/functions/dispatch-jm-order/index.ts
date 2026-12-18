@@ -4,6 +4,7 @@
 // a pošle ji přes jm-proxy createOrder. Idempotentní (kontroluje existující jm_orders).
 
 import { createClient } from "npm:@supabase/supabase-js@2.58.0";
+import { requireCaller } from "../_shared/caller.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -116,6 +117,8 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   try {
     const sb = createClient(SUPABASE_URL, SERVICE_KEY);
+    const caller = await requireCaller(req, corsHeaders, "admin");
+    if (caller instanceof Response) return caller;
     const body = await req.json().catch(() => ({}));
 
     // mode=process_pending: scan jm_orders pending/failed and retry (cron-friendly)

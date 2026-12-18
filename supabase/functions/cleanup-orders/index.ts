@@ -1,3 +1,4 @@
+import { requireCaller } from "../_shared/caller.ts";
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version',
@@ -9,6 +10,8 @@ Deno.serve(async (req) => {
   }
 
   try {
+    const caller = await requireCaller(req, corsHeaders, "admin");
+    if (caller instanceof Response) return caller;
     const { mode } = await req.json().catch(() => ({ mode: 'auto' }));
 
     const { createClient } = await import('https://esm.sh/@supabase/supabase-js@2');

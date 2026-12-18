@@ -43,6 +43,13 @@
       "when": 1797526911874,
       "tag": "0005_allow_admin_company_profile_updates",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797553407022,
+      "tag": "0006_secure_profiles_and_internal_calls",
+      "breakpoints": true
     }
   ]
 }

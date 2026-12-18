@@ -161,7 +161,7 @@ Deno.serve(async (req) => {
       if (!brandSlug) return jsonResponse({ success: false, error: 'Brand required' }, 400);
       const region = REGIONS[brand] || 'global';
 
-      const mapResp = await fetch('https://api.firecrawl.dev/v1/map', {
+      const mapResp = await fetch('https://api.firecrawl.dev/v2/map', {
         method: 'POST',
         headers: { 'Authorization': `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -172,7 +172,9 @@ Deno.serve(async (req) => {
       });
 
       const mapData = await mapResp.json();
-      return jsonResponse({ success: mapResp.ok, links: mapData.links || [], total: mapData.links?.length || 0 });
+      // v2 returns link objects; callers expect plain URL strings.
+      const links = (mapData.links || []).map((l: any) => (typeof l === 'string' ? l : l?.url)).filter(Boolean);
+      return jsonResponse({ success: mapResp.ok, links, total: links.length });
     }
 
     // Action: scrape-all-chrysler — scrape all Chrysler models, save categories+subcategories
@@ -183,7 +185,7 @@ Deno.serve(async (req) => {
         console.log(`Scraping Chrysler ${m.model}...`);
         try {
           const catalogUrl = buildCatalogUrl('Chrysler', m.model);
-          const scrapeResp = await fetch('https://api.firecrawl.dev/v1/scrape', {
+          const scrapeResp = await fetch('https://api.firecrawl.dev/v2/scrape', {
             method: 'POST',
             headers: { 'Authorization': `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
             body: JSON.stringify({
@@ -236,7 +238,7 @@ Deno.serve(async (req) => {
       const catalogUrl = buildCatalogUrl(brand, model);
       console.log('Scraping 7zap URL:', catalogUrl);
 
-      const scrapeResp = await fetch('https://api.firecrawl.dev/v1/scrape', {
+      const scrapeResp = await fetch('https://api.firecrawl.dev/v2/scrape', {
         method: 'POST',
         headers: { 'Authorization': `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -389,7 +391,7 @@ CRITICAL: Use REAL Mopar OEM part numbers (format like 68191349AC, 5038674AA, 04
       const { url } = body;
       if (!url) return jsonResponse({ success: false, error: 'url required' }, 400);
 
-      const scrapeResp = await fetch('https://api.firecrawl.dev/v1/scrape', {
+      const scrapeResp = await fetch('https://api.firecrawl.dev/v2/scrape', {
         method: 'POST',
         headers: { 'Authorization': `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
         body: JSON.stringify({

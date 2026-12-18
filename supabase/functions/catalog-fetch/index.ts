@@ -40,7 +40,7 @@ Deno.serve(async (req) => {
     console.log('Step 1: Scraping catalog login page...');
 
     // First, scrape the page - Firecrawl handles Cloudflare
-    const scrapeResp = await fetch('https://api.firecrawl.dev/v1/scrape', {
+    const scrapeResp = await fetch('https://api.firecrawl.dev/v2/scrape', {
       method: 'POST',
       headers: {
         'Authorization': `Bearer ${apiKey}`,
@@ -79,7 +79,7 @@ Deno.serve(async (req) => {
     if (isLoginPage) {
       console.log('Step 2: Attempting to submit password via Firecrawl actions...');
       
-      const actionResp = await fetch('https://api.firecrawl.dev/v1/scrape', {
+      const actionResp = await fetch('https://api.firecrawl.dev/v2/scrape', {
         method: 'POST',
         headers: {
           'Authorization': `Bearer ${apiKey}`,

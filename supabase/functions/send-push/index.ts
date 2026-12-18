@@ -6,6 +6,7 @@
 // vrátí 200 s `skipped: true` a důvodem — aby nezhavarovaly triggery.
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
+import { requireCaller } from "../_shared/caller.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -39,6 +40,8 @@ Deno.serve(async (req) => {
 
   try {
     const admin = createClient(SUPABASE_URL, SERVICE_ROLE);
+    const caller = await requireCaller(req, corsHeaders, "admin");
+    if (caller instanceof Response) return caller;
     const payload: Payload = await req.json().catch(() => ({}));
 
     let { user_ids, title, body, link, dedupe_key, notification_id } = payload;
