@@ -3,6 +3,7 @@
 // Reuses K-prefix variant logiku z `price-sync` (1:1), ale píše do kitoem_parts.
 // Nepřepisuje parts_new ani nic jiného. Voláno v dávkách (batchSize default 200).
 
+import { requireCaller } from "../_shared/caller.ts";
 import { DOMParser } from "https://deno.land/x/deno_dom@v0.1.38/deno-dom-wasm.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 
@@ -180,6 +181,8 @@ async function runPool<T>(items: string[], fn: (it: string) => Promise<T>): Prom
 // ── Main handler ────────────────────────────────────────────────────────────
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
+  const __caller = await requireCaller(req, corsHeaders, "admin");
+  if (__caller instanceof Response) return __caller;
 
   const SB_URL = Deno.env.get("SUPABASE_URL")!;
   const SVC = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;

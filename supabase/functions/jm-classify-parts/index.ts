@@ -1,6 +1,7 @@
 // jm-classify-parts (SAFE): deterministic category mapping into the J+M tree.
 // Idempotent — only creates missing primary mappings and never changes prices.
 
+import { requireCaller } from "../_shared/caller.ts";
 import "https://deno.land/x/xhr@0.1.0/mod.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 
@@ -86,6 +87,8 @@ async function fetchAllParts(supabase: any) {
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
+  const __caller = await requireCaller(req, corsHeaders, "admin");
+  if (__caller instanceof Response) return __caller;
 
   try {
     const body = await req.json().catch(() => ({}));

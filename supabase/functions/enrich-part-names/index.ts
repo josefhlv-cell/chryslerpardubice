@@ -1,5 +1,6 @@
 // enrich-part-names: J+M je autorita podle OEM. Doplní název i popis.
 // Pro nematche: vyčistí mismatched popis a přeloží název DE/SK→CZ slovníkem.
+import { requireCaller } from "../_shared/caller.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 
 const corsHeaders = {
@@ -111,6 +112,8 @@ function descriptionMatchesName(name: string, desc: string): boolean {
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
+  const __caller = await requireCaller(req, corsHeaders, "admin");
+  if (__caller instanceof Response) return __caller;
   try {
     const supabase = createClient(SUPABASE_URL, SERVICE_ROLE);
     const body = await req.json().catch(() => ({}));

@@ -1,6 +1,7 @@
 // warm-jm-cache: iterate every nextis_vehicle (allowed brands) and call
 // jm-proxy `partsForEngine` so the api_cache (jm_parts_for_engine) is filled.
 // Self-invokes after each vehicle to stay under the 60s edge limit.
+import { requireCaller } from "../_shared/caller.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 
 const corsHeaders = {
@@ -68,6 +69,8 @@ function selfInvoke() {
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
+  const __caller = await requireCaller(req, corsHeaders, "admin");
+  if (__caller instanceof Response) return __caller;
   const sb = createClient(SUPABASE_URL, SERVICE_ROLE);
   const body = await req.json().catch(() => ({}));
   const action = body.action || "start";

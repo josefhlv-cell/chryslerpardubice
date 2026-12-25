@@ -6,6 +6,7 @@
  *   - match_compat: invokes compat-matcher for the part
  * Designed for cron (every 2 min) but also callable manually by admin.
  */
+import { requireCaller } from "../_shared/caller.ts";
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
@@ -37,6 +38,8 @@ function classify(name: string): string | null {
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response(null, { headers: corsHeaders });
+  const __caller = await requireCaller(req, corsHeaders, "admin");
+  if (__caller instanceof Response) return __caller;
 
   try {
     const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;

@@ -9,6 +9,7 @@
 //   - Appends position qualifiers (přední/zadní/levá/pravá/horní/dolní).
 //   - Description = formatted technical_parameters (rozměry, parametry) — never
 //     a raw aftermarket label.
+import { requireCaller } from "../_shared/caller.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 
 const corsHeaders = {
@@ -139,6 +140,8 @@ const normalizeOem = (s: string) =>
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
+  const __caller = await requireCaller(req, corsHeaders, "admin");
+  if (__caller instanceof Response) return __caller;
 
   const sb = createClient(SUPABASE_URL, SERVICE_ROLE);
   const url = new URL(req.url);

@@ -21,6 +21,7 @@ type OrderRow = {
   discounted_price: number | null; price_with_vat: number | null;
   status: string; admin_note: string | null; customer_note: string | null;
   catalog_source: string | null; created_at: string; delivery_details?: any;
+  price_check?: string | null;
 };
 
 type Profile = { user_id: string; full_name: string | null; email: string | null; phone: string | null; company_name: string | null; ico: string | null; dic: string | null; account_type: string; };
@@ -255,6 +256,15 @@ export default function AdminOrderDetail({
               </div>
               {(order.discount_percent ?? 0) > 0 && (
                 <p className="text-xs text-success mt-2">Aplikována sleva {order.discount_percent}% (z {fmt(order.unit_price)})</p>
+              )}
+              {order.price_check === "verified" && (
+                <p className="text-xs text-muted-foreground mt-2">Cena ověřena podle katalogu.</p>
+              )}
+              {(order.price_check === "corrected" || order.price_check === "corrected_vat") && (
+                <p className="text-xs text-warning mt-2">Cena z aplikace nesouhlasila s katalogem – uložena katalogová cena.</p>
+              )}
+              {order.price_check === "unverified" && (
+                <p className="text-xs text-warning mt-2">Cenu nebylo možné ověřit podle katalogu – před potvrzením ji zkontrolujte.</p>
               )}
               {order.customer_note && (
                 <div className="mt-2 text-xs"><span className="text-muted-foreground">Poznámka zákazníka:</span> <em>"{order.customer_note}"</em></div>

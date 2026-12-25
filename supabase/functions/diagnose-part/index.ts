@@ -5,6 +5,7 @@
 //
 // Backup is MANDATORY before apply. The backup_path is stored on the diagnostic row.
 
+import { requireCaller } from "../_shared/caller.ts";
 import "https://deno.land/x/xhr@0.1.0/mod.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 
@@ -116,6 +117,8 @@ async function triggerBackup(): Promise<string | null> {
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
+  const __caller = await requireCaller(req, corsHeaders, "admin");
+  if (__caller instanceof Response) return __caller;
 
   try {
     const body = await req.json();

@@ -3310,6 +3310,7 @@ export type Database = {
           order_type: Database["public"]["Enums"]["order_type"]
           part_id: string | null
           part_name: string | null
+          price_check: string | null
           price_with_vat: number | null
           quantity: number
           status: Database["public"]["Enums"]["order_status_v2"]
@@ -3332,6 +3333,7 @@ export type Database = {
           order_type: Database["public"]["Enums"]["order_type"]
           part_id?: string | null
           part_name?: string | null
+          price_check?: string | null
           price_with_vat?: number | null
           quantity?: number
           status?: Database["public"]["Enums"]["order_status_v2"]
@@ -3353,6 +3355,7 @@ export type Database = {
           order_type?: Database["public"]["Enums"]["order_type"]
           part_id?: string | null
           part_name?: string | null
+          price_check?: string | null
           price_with_vat?: number | null
           quantity?: number
           status?: Database["public"]["Enums"]["order_status_v2"]

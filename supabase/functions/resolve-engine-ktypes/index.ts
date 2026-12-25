@@ -3,6 +3,7 @@
 // directly (inline scrape) — no inter-function Supabase calls so we avoid
 // the per-trace egress rate limit. Falls back to nextis-ktype-lookup; unresolved
 // rows are queued in admin_review_queue for manual fix-up.
+import { requireCaller } from "../_shared/caller.ts";
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.4';
 
 const corsHeaders = {
@@ -129,6 +130,8 @@ async function resolveFromJmSelector(supabase: any, hint: { brand: string; model
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
+  const __caller = await requireCaller(req, corsHeaders, "admin");
+  if (__caller instanceof Response) return __caller;
 
   const supabase = createClient(SUPABASE_URL, SERVICE_KEY);
   const url = new URL(req.url);

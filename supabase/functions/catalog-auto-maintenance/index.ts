@@ -8,6 +8,7 @@
 //   6) Optionally trigger price-sync if too many missing prices
 //
 // Designed to be called by pg_cron every night and on-demand by admin UI.
+import { requireCaller } from "../_shared/caller.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
 
 const corsHeaders = {
@@ -46,6 +47,8 @@ async function callFn(name: string, body: unknown, timeoutMs = 45_000) {
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
+  const __caller = await requireCaller(req, corsHeaders, "admin");
+  if (__caller instanceof Response) return __caller;
 
   const supabase = createClient(SUPABASE_URL, SERVICE_KEY);
   const startedAt = new Date().toISOString();

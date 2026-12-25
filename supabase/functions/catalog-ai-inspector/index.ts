@@ -2,6 +2,7 @@
 // (name vs OEM, category mismatch, suspicious description, price outliers).
 // Stores findings in catalog_anomalies. Can also auto-apply suggested fixes
 // when ai_confidence >= threshold.
+import { requireCaller } from "../_shared/caller.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
 
 const cors = {
@@ -58,6 +59,8 @@ async function callAI(payload: unknown) {
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
+  const __caller = await requireCaller(req, cors, "admin");
+  if (__caller instanceof Response) return __caller;
   const supabase = createClient(SUPABASE_URL, SERVICE_KEY);
   const body = await req.json().catch(() => ({}));
   const action = body.action || "scan";

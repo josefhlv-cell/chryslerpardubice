@@ -1,3 +1,4 @@
+import { identifyCaller } from "../_shared/caller.ts";
 // Long-running bulk price sync. Runs server-side independently of the client.
 // Starts a "run" record, then iterates batches until done or until the function
 // is about to time out, in which case it self-invokes to continue.
@@ -28,6 +29,8 @@ Deno.serve(async (req) => {
 
     // ── action: continue (internal self-call, no auth) ──
     if (action === 'continue' && internal === true && existingRunId) {
+      const caller = await identifyCaller(req);
+      if (caller?.kind !== 'internal') return json({ error: 'Unauthorized' }, 401);
       return await processRun(admin, existingRunId);
     }
 

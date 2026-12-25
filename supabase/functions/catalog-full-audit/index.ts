@@ -16,6 +16,7 @@
 //
 // Progress is stored in api_cache (cache_type = 'catalog_full_audit', cache_key = runId)
 
+import { requireCaller } from "../_shared/caller.ts";
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.4';
 
 const corsHeaders = {
@@ -250,6 +251,8 @@ async function runPipeline(runId: string) {
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
+  const __caller = await requireCaller(req, corsHeaders, "admin");
+  if (__caller instanceof Response) return __caller;
 
   try {
     const body = await req.json().catch(() => ({}));

@@ -50,6 +50,13 @@
       "when": 1797553407022,
       "tag": "0006_secure_profiles_and_internal_calls",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1798211202381,
+      "tag": "0007_server_side_order_price_check",
+      "breakpoints": true
     }
   ]
 }

@@ -5,6 +5,7 @@
 // `vehicles` keyed by VIN. We deactivate any existing vehicle whose VIN is no
 // longer on the site instead of deleting — admin can review.
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { identifyCaller } from "../_shared/caller.ts";
 
 const STATUS_TYPE = "vehicle_sync_status";
 const STATUS_TTL_SECONDS = 60 * 60;
@@ -71,8 +72,8 @@ Deno.serve(async (req) => {
     // Cron auth: invoked via pg_cron with anon JWT + special header marker.
     // The endpoint still requires anon JWT (Supabase default), so this is gated
     // by being callable with our own keys. Operation is idempotent (read-only scrape).
-    const triggerSource = req.headers.get("x-trigger-source") || "";
-    const isCron = body?.trigger === "cron" && triggerSource === "pg-cron-internal";
+    const caller = await identifyCaller(req);
+    const isCron = body?.trigger === "cron" && caller?.kind === "internal";
 
     let userId: string | null = null;
     let adminClient: ReturnType<typeof createClient>;

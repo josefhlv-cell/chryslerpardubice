@@ -2,6 +2,7 @@
 // Strategy: exact OEM → supersession → crossref → fuzzy normalized match
 // Fuzzy matches above threshold go to compatibility_match_queue for admin review.
 
+import { requireCaller } from "../_shared/caller.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 
 const corsHeaders = {
@@ -41,6 +42,8 @@ function similarity(a: string, b: string): number {
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
+  const __caller = await requireCaller(req, corsHeaders, "admin");
+  if (__caller instanceof Response) return __caller;
 
   try {
     const supabase = createClient(SUPABASE_URL, SERVICE_KEY);

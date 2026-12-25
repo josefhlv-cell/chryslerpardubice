@@ -1,6 +1,7 @@
 // catalog-jm-audit — verifies 1:1 parity between local catalog and J+M (Nextis).
 // Produces per-vehicle and per-part report. Stored in api_cache for the UI to consume.
 // Optional fix actions: reclassify, mark on_order, recompute compatibility for one vehicle.
+import { requireCaller } from "../_shared/caller.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 
 const corsHeaders = {
@@ -181,6 +182,8 @@ async function applyFix(supabase: any, fix: string) {
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
+  const __caller = await requireCaller(req, corsHeaders, "admin");
+  if (__caller instanceof Response) return __caller;
   try {
     const body = await req.json().catch(() => ({}));
     const action = body.action || "report";

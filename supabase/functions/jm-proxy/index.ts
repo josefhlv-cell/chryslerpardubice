@@ -11,6 +11,7 @@
 // Nextis does NOT expose any vehicle-tree endpoint, so syncCategories seeds
 // the local catalog_categories tree from a curated whitelist instead.
 
+import { requireCaller } from "../_shared/caller.ts";
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers':
@@ -1760,8 +1761,7 @@ Deno.serve(async (req) => {
     const anonKey = Deno.env.get('SUPABASE_ANON_KEY') || Deno.env.get('SUPABASE_PUBLISHABLE_KEY') || '';
     const publishableKey = Deno.env.get('SUPABASE_PUBLISHABLE_KEY') || '';
     const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
-    const isProjectKey = (!!anonKey && bearer === anonKey) || (!!publishableKey && bearer === publishableKey) || (!!apiKeyHeader && bearer === apiKeyHeader);
-    const isServerKey = isProjectKey || bearer === serviceKey;
+    let isServerKey = bearer === serviceKey;
 
     const { createClient } = await import('https://esm.sh/@supabase/supabase-js@2');
     const body = await req.json();
@@ -1772,25 +1772,12 @@ Deno.serve(async (req) => {
     let userId: string | null = null;
     const isPublicRead = PUBLIC_READ_ACTIONS.has(action);
     if (!isServerKey && !isPublicRead) {
-      if (!hasAuth) {
-        return new Response(JSON.stringify({ error: 'Unauthorized' }), {
-          status: 401,
-          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-        });
-      }
-      const authClient = createClient(
-        Deno.env.get('SUPABASE_URL')!,
-        anonKey,
-        { global: { headers: { Authorization: authHeader } } },
-      );
-      const { data: claims, error: claimsErr } = await authClient.auth.getClaims(bearer);
-      if (claimsErr || !claims?.claims?.sub) {
-        return new Response(JSON.stringify({ error: 'Unauthorized' }), {
-          status: 401,
-          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-        });
-      }
-      userId = claims.claims.sub as string;
+      // Everything outside the public catalog reads (sync, diagnostics, real J+M orders)
+      // is for the backend itself or a signed-in admin only.
+      const caller = await requireCaller(req, corsHeaders, "admin");
+      if (caller instanceof Response) return caller;
+      if (caller.kind === "internal") isServerKey = true;
+      else userId = caller.userId;
     }
 
     const adminClient = createClient(

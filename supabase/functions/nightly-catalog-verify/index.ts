@@ -3,6 +3,7 @@
 //    (nextis_vehicles.external_id číselné NEBO vehicle_engine_mappings.k_type)
 // 2) Spustí compat-matcher (match-all) pro propojení OEM <-> J+M
 
+import { requireCaller } from "../_shared/caller.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 
 const corsHeaders = {
@@ -60,6 +61,8 @@ async function runConcurrent<T, R>(items: T[], limit: number, fn: (x: T) => Prom
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
+  const __caller = await requireCaller(req, corsHeaders, "admin");
+  if (__caller instanceof Response) return __caller;
 
   const supabase = createClient(SUPABASE_URL, SERVICE_KEY);
   const startedAt = new Date().toISOString();

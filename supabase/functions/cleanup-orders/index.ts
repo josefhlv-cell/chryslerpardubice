@@ -20,31 +20,32 @@ Deno.serve(async (req) => {
       Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
     );
 
-    // Delete completed/cancelled orders older than 7 days (auto) or all completed (manual)
+    // Completed/cancelled orders are moved to the "Vyřízené" archive, never deleted here.
+    // Permanent deletion stays a manual admin action in the archive.
     const completedStatuses = ['vyrizena', 'zrusena', 'dorucena'];
 
     let query = supabase
       .from('orders')
-      .delete()
-      .in('status', completedStatuses);
+      .update({ archived_at: new Date().toISOString() })
+      .in('status', completedStatuses)
+      .is('archived_at', null);
 
     if (mode === 'auto') {
-      // Only delete orders older than 7 days for auto cleanup
       const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
       query = query.lt('updated_at', sevenDaysAgo);
     }
 
-    const { data, error, count } = await query.select('id');
+    const { data, error } = await query.select('id');
 
     if (error) {
       console.error('Cleanup error:', error);
       return json({ success: false, error: error.message }, 500);
     }
 
-    const deleted = data?.length || 0;
-    console.log(`Cleanup ${mode}: deleted ${deleted} orders`);
+    const archived = data?.length || 0;
+    console.log(`Cleanup ${mode}: archived ${archived} orders`);
 
-    return json({ success: true, deleted, mode });
+    return json({ success: true, archived, deleted: 0, mode });
   } catch (e) {
     console.error('cleanup-orders error:', e);
     return json({ success: false, error: e instanceof Error ? e.message : 'Unknown error' }, 500);

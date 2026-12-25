@@ -11,6 +11,7 @@
 //   - list_snapshots    : recent snapshots
 //   - list_fixes        : recent fix log
 //   - rollback_on_order : revert availability='on_order' set after a given timestamp
+import { requireCaller } from "../_shared/caller.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
 
 const cors = {
@@ -196,6 +197,8 @@ async function fixActive(supabase: any, runId: string) {
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
+  const __caller = await requireCaller(req, cors, "admin");
+  if (__caller instanceof Response) return __caller;
   const supabase = createClient(SUPABASE_URL, SERVICE_KEY);
   const body = await req.json().catch(() => ({}));
   const action = body.action || "run_all";

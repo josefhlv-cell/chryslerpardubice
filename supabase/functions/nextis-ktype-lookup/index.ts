@@ -2,6 +2,7 @@
 // Two actions:
 //   action: 'lookup'   - find candidate K-types for brand/model/engine
 //   action: 'validate' - check that a K-type returns sections (vehicle exists in Nextis)
+import { requireCaller } from "../_shared/caller.ts";
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.4';
 
 const corsHeaders = {
@@ -79,6 +80,8 @@ function scoreCandidate(c: any, hint: { engine?: string; powerKw?: number; yearF
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
+  const __caller = await requireCaller(req, corsHeaders, "admin");
+  if (__caller instanceof Response) return __caller;
 
   try {
     const supabase = createClient(

@@ -4,6 +4,7 @@
 //   2) Firecrawl Google Images search → status 'google_hit' / 'google_miss'
 // Selhání zaznamenává do parts_new.last_enrich_status + enrich_attempts++.
 // Retry se vyhýbá dílům s ≥5 pokusy a (cdn_miss bez google) opakuje s google.
+import { requireCaller } from "../_shared/caller.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 
 const corsHeaders = {
@@ -63,6 +64,8 @@ async function googleImageFallback(oem: string, name: string): Promise<string | 
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
+  const __caller = await requireCaller(req, corsHeaders, "admin");
+  if (__caller instanceof Response) return __caller;
 
   const sb = createClient(SUPABASE_URL, SERVICE_ROLE);
   const url = new URL(req.url);

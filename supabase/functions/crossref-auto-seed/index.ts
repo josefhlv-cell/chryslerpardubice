@@ -11,6 +11,7 @@
 //
 // Safe to call repeatedly — picks up where it left off.
 
+import { requireCaller } from "../_shared/caller.ts";
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers':
@@ -44,6 +45,8 @@ async function logEvent(sb: any, params: {
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response(null, { headers: corsHeaders });
+  const __caller = await requireCaller(req, corsHeaders, "admin");
+  if (__caller instanceof Response) return __caller;
 
   const startedAt = Date.now();
 

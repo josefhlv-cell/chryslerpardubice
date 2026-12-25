@@ -7,6 +7,7 @@
 // invokes the existing `jm-proxy:partsForEngine` action, then groups returned
 // items by gen_art_id / gen_art_name and upserts them.
 
+import { requireCaller } from "../_shared/caller.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 
 const cors = {
@@ -55,6 +56,8 @@ async function invokeJmProxy(payload: unknown) {
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
+  const __caller = await requireCaller(req, cors, "admin");
+  if (__caller instanceof Response) return __caller;
 
   const supabase = createClient(SUPABASE_URL, SERVICE_ROLE);
 

@@ -24,7 +24,9 @@ Excluded: mechanic dashboard/tasks/account management; native configuration, aut
 - [x] Customers cannot change their own account type, approval status or discount; verified as a customer.
 - [x] Caller verification on send-push, cleanup-orders, customer-email, dispatch-jm-order, notify-admin, service-status-notify, db-backup; verified 401/403.
 - [x] Stock vehicle sync moved to Firecrawl v2; verified 27 vehicles synced.
-- [ ] Waits on user decision: weekly order cleanup job (permanently deletes orders) left switched off by its old error; nightly part-name and photo enrichment jobs still broken.
-- [ ] Waits on user decision: caller verification for the remaining maintenance functions called by scheduled jobs; server-side check of order unit price.
+- [x] Weekly order cleanup runs again and only moves finished orders older than 7 days into the Vyřízené archive; nothing is deleted. Verified: 200, archived 0.
+- [x] Nightly part-name and photo enrichment jobs run again; verified 200 with the internal key.
+- [x] Caller verification on all remaining maintenance functions (27 functions + price-sync, bulk-price-sync, scrape-vehicles, jm-proxy non-read actions); every scheduled job sends the internal key. Verified 401 for the public key, 403 for a customer, 200 for scheduled runs.
+- [x] Server-side order price check: lower-than-catalog price is replaced by the catalog price, double VAT corrected, customers cannot set status, admin note or quantity below 1, nor edit an order beyond cancelling it. Verified by a self-reverting database test.
+- [ ] Not verified: a successful admin call of the secured functions from the installed app (needs an admin sign-in).
 - [ ] Waits on user: Firebase key for Android notifications.
-
